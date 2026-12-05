@@ -78,6 +78,21 @@ jobs:
     - name: Setup NuGet
       uses: NuGet/setup-nuget@v2
 
+    # The runner image's VS2022 may lack the ATL component (atls.lib).
+    - name: Install VC ATL components
+      shell: pwsh
+      run: |
+        $installer = "C:\Program Files (x86)\Microsoft Visual Studio\Installer"
+        $vsPath = & "$installer\vswhere.exe" -latest -property installationPath
+        Write-Host "VS at $vsPath"
+        $args = @('modify', '--installPath', $vsPath, '--quiet', '--norestart', '--nocache',
+                  '--add', 'Microsoft.VisualStudio.Component.VC.ATL')
+        if ('${{ matrix.platform }}' -eq 'ARM64') {
+          $args += @('--add', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64')
+        }
+        $proc = Start-Process -FilePath "$installer\setup.exe" -ArgumentList $args -Wait -PassThru
+        Write-Host "VS installer exit code: $($proc.ExitCode)"
+
     # Download prebuilt dependencies from the dependency forks' releases.
     # (Workflow-artifact downloads need a PAT and artifacts expire; release
     # assets are public and permanent. Asset names match the artifact names.)
