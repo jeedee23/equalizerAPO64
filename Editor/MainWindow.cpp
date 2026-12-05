@@ -194,36 +194,11 @@ void MainWindow::doChecks()
 		}
 	}
 
-	AbstractAPOInfo* disabledApoInfo = NULL;
-	for (shared_ptr<AbstractAPOInfo>& apoInfo : outputDevices)
-	{
-		if (apoInfo->isInstalled() && apoInfo->isEnhancementsDisabled())
-		{
-			disabledApoInfo = apoInfo.get();
-			break;
-		}
-	}
-
-	if (disabledApoInfo == NULL)
-	{
-		for (shared_ptr<AbstractAPOInfo>& apoInfo : inputDevices)
-		{
-			if (apoInfo->isInstalled() && apoInfo->isEnhancementsDisabled())
-			{
-				disabledApoInfo = apoInfo.get();
-				break;
-			}
-		}
-	}
-
-	if (disabledApoInfo != NULL)
-	{
-		if (QMessageBox::warning(this, tr("Audio enhancements disabled"), tr("Audio enhancements are not enabled for the device\n%0 %1.\nDo you want to run the Device Selector application to fix the problem?").arg(QString::fromStdWString(disabledApoInfo->getConnectionName())).arg(QString::fromStdWString(disabledApoInfo->getDeviceName())), QMessageBox::Yes, QMessageBox::No) == QMessageBox::Yes)
-		{
-			runDeviceSelector();
-			return;
-		}
-	}
+	// Patched (jeedee23): do not warn when Windows reports "audio enhancements
+	// disabled" (PKEY_AudioEndpoint_Disable_SysFx). On some HDMI endpoints
+	// (e.g. DENON AVR via AMD HDMI) the driver re-sets this flag continuously
+	// while the APO keeps processing audio fine, so the warning appeared on
+	// every Editor start without describing a real problem.
 }
 
 void MainWindow::runDeviceSelector()
