@@ -78,20 +78,34 @@ jobs:
     - name: Setup NuGet
       uses: NuGet/setup-nuget@v2
 
-    # The runner image's VS2022 may lack the ATL component (atls.lib).
+    # The runner image's VS may lack the ATL component (atls.lib), which the
+    # Windows SDK APO base classes require at link time.
     - name: Install VC ATL components
       shell: pwsh
       run: |
-        $installer = "C:\Program Files (x86)\Microsoft Visual Studio\Installer"
-        $vsPath = & "$installer\vswhere.exe" -latest -property installationPath
+        $installerDir = "C:\Program Files (x86)\Microsoft Visual Studio\Installer"
+        $vsPath = & "$installerDir\vswhere.exe" -products * -latest -property installationPath
         Write-Host "VS at $vsPath"
-        $args = @('modify', '--installPath', $vsPath, '--quiet', '--norestart', '--nocache',
-                  '--add', 'Microsoft.VisualStudio.Component.VC.ATL')
+        $components = @('Microsoft.VisualStudio.Component.VC.ATL')
         if ('${{ matrix.platform }}' -eq 'ARM64') {
-          $args += @('--add', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64')
+          $components += 'Microsoft.VisualStudio.Component.VC.ATL.ARM64'
         }
-        $proc = Start-Process -FilePath "$installer\setup.exe" -ArgumentList $args -Wait -PassThru
-        Write-Host "VS installer exit code: $($proc.ExitCode)"
+        $cmdArgs = @('/c', "`"$installerDir\vs_installer.exe`"", 'modify',
+                     '--installPath', "`"$vsPath`"")
+        foreach ($c in $components) { $cmdArgs += @('--add', $c) }
+        $cmdArgs += @('--quiet', '--norestart', '--nocache')
+        $proc = Start-Process -FilePath cmd.exe -ArgumentList $cmdArgs -Wait -PassThru -WindowStyle Hidden
+        Write-Host "vs_installer exit code: $($proc.ExitCode)"
+        $atls = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Recurse -Filter atls.lib -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($atls) {
+          Write-Host "atls.lib found: $($atls.FullName)"
+        } else {
+          Write-Warning "atls.lib still not found after modify"
+          Get-ChildItem "$env:TEMP\dd_*.log" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object {
+              Write-Host "--- $($_.Name) tail:"; Get-Content $_.FullName -Tail 40 }
+          exit 1
+        }
 
     # Download prebuilt dependencies from the dependency forks' releases.
     # (Workflow-artifact downloads need a PAT and artifacts expire; release
