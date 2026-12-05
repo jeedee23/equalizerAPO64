@@ -25,8 +25,7 @@ jobs:
         name: [
           windows-x64-avx2,
           windows-x64-avx512,
-          windows-x64-avx10_1,
-          windows-arm64
+          windows-x64-avx10_1
         ]
         include:
           - name: windows-x64-avx2
@@ -56,14 +55,6 @@ jobs:
             muparserx_artifact: muparserx-msvc-release-x64-avx10
             libsndfile_artifact: libsndfile-x64-avx10
             msvcdevplatform: x64
-          - name: windows-arm64
-            os: windows-11-arm
-            platform: ARM64
-            simd_variant: neon
-            fftw_artifact: fftw-windows-release-arm64
-            muparserx_artifact: muparserx-msvc-release-ARM64
-            libsndfile_artifact: libsndfile-arm64
-            msvcdevplatform: x86_arm64 
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -587,10 +578,6 @@ jobs:
             simd_variant: avx10_1
             setup_file: Setup64
             installer_name: x64-avx10_1
-          - platform: ARM64
-            simd_variant: neon
-            setup_file: SetupARM64
-            installer_name: arm64
 
     steps:
     - name: Checkout repository
