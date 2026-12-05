@@ -78,47 +78,41 @@ jobs:
     - name: Setup NuGet
       uses: NuGet/setup-nuget@v2
 
-    # Download FFTW from amd-fftw repository artifacts
-    - name: Download FFTW artifacts
-      uses: dawidd6/action-download-artifact@v3
-      with:
-        github_token: ${{ secrets.GH_PAT }}
-        workflow: c-cpp.yml
-        repo: TheFireKahuna/amd-fftw
-        name: ${{ matrix.fftw_artifact }}
-        path: ${{ github.workspace }}\deps\fftw
-        check_artifacts: true
-        search_artifacts: true
-        workflow_conclusion: success
-        allow_forks: true
+    # Download prebuilt dependencies from the dependency forks' releases.
+    # (Workflow-artifact downloads need a PAT and artifacts expire; release
+    # assets are public and permanent. Asset names match the artifact names.)
+    - name: Download FFTW release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $dir = "${{ github.workspace }}\deps\fftw"
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        gh release download --repo TheFireKahuna/amd-fftw --pattern "${{ matrix.fftw_artifact }}.zip" --dir $dir
+        Expand-Archive "$dir\${{ matrix.fftw_artifact }}.zip" -DestinationPath $dir -Force
+        Remove-Item "$dir\${{ matrix.fftw_artifact }}.zip"
 
-    # Download muParserX from repository artifacts
-    - name: Download muParserX artifacts
-      uses: dawidd6/action-download-artifact@v3
-      with:
-        github_token: ${{ secrets.GH_PAT }}
-        workflow: c-cpp.yml
-        repo: TheFireKahuna/muparserx
-        name: ${{ matrix.muparserx_artifact }}
-        path: ${{ github.workspace }}\deps\muparserx
-        check_artifacts: true
-        search_artifacts: true
-        workflow_conclusion: success
-        allow_forks: true
+    - name: Download muParserX release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $dir = "${{ github.workspace }}\deps\muparserx"
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        gh release download --repo TheFireKahuna/muparserx --pattern "${{ matrix.muparserx_artifact }}.zip" --dir $dir
+        Expand-Archive "$dir\${{ matrix.muparserx_artifact }}.zip" -DestinationPath $dir -Force
+        Remove-Item "$dir\${{ matrix.muparserx_artifact }}.zip"
 
-    # Download muParserX from repository artifacts
-    - name: Download libsndfile artifacts
-      uses: dawidd6/action-download-artifact@v3
-      with:
-        github_token: ${{ secrets.GH_PAT }}
-        workflow: action.yml
-        repo: TheFireKahuna/libsndfile
-        name: ${{ matrix.libsndfile_artifact }}
-        path: ${{ github.workspace }}\deps\libsndfile
-        check_artifacts: true
-        search_artifacts: true
-        workflow_conclusion: success
-        allow_forks: true
+    - name: Download libsndfile release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $dir = "${{ github.workspace }}\deps\libsndfile"
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        gh release download --repo TheFireKahuna/libsndfile --pattern "${{ matrix.libsndfile_artifact }}.zip" --dir $dir
+        Expand-Archive "$dir\${{ matrix.libsndfile_artifact }}.zip" -DestinationPath $dir -Force
+        Remove-Item "$dir\${{ matrix.libsndfile_artifact }}.zip"
 
     # Clone tclap repository (header-only library)
     - name: Download TCLAP
